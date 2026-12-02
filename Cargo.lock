@@ -126,6 +126,10 @@ name = "dumbo_octopuses"
 version = "0.1.0"
 
 [[package]]
+name = "dusty_shed"
+version = "0.1.0"
+
+[[package]]
 name = "encoding"
 version = "0.1.0"
 
