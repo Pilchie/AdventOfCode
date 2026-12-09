@@ -35,58 +35,42 @@ fn part_two(barcode: &str) -> Result<(), Box<dyn std::error::Error>> {
 }
 
 fn instructions_for(barcode: &str) -> Result<usize, Box<dyn std::error::Error>> {
-    let mut patterns = Vec::new();
-    for c in barcode.chars() {
-        patterns = generate_patterns(&patterns, c);
-        for pattern in &patterns {
-            //println!("Checking pattern: {:?}", pattern);
-            if pattern_repeats(pattern, barcode) {
-                return Ok(pattern.len());
-            }
+    for bi in 1..=barcode.len() {
+        let candidate = &barcode[..bi];
+        if candidate_matches(candidate, barcode) {
+            return Ok(candidate.len());
         }
     }
 
-    Err(Box::new(Error::new(String::from("bad"))).into())
+    Err(Box::new(Error::new(String::from("No match found"))).into())
 }
 
-fn generate_patterns(patterns: &[Vec<char>], c: char) -> Vec<Vec<char>> {
-    let mut res = Vec::new();
-
-    if patterns.is_empty() {
-        if c == '?' {
-            for cc in "roygbv".chars() {
-                res.push(vec![cc]);
+fn candidate_matches(candidate: &str, barcode: &str) -> bool {
+    let mut s = 0;
+    let mut candidate: Vec<_> = candidate.chars().collect();
+    while s + candidate.len() < barcode.len() {
+        for i in 0..candidate.len() {
+            let cc = candidate[i];
+            let bc = barcode.chars().nth(s + i).unwrap();
+            if cc == '?' {
+                if bc == '?' {
+                    // Let both float.
+                } else {
+                    // Fix the pattern to this value
+                    candidate[i] = bc;
+                }
+            } else {
+                if cc == bc {
+                    // Match, we're good.
+                } else if bc == '?' {
+                    // Can be filled with bc
+                } else {
+                    // There's a conflict.
+                    return false;
+                }
             }
-        } else {
-            res.push(vec![c]);
         }
-        return res;
-    }
-
-    if c == '?' {
-        for cc in "roygbv".chars() {
-            for p in patterns {
-                let mut n = p.clone();
-                n.push(cc);
-                res.push(n);
-            }
-        }
-    } else {
-        res = patterns.to_vec();
-        for i in 0..res.len() {
-            res[i].push(c);
-        }
-    }
-
-    res
-}
-
-fn pattern_repeats(pattern: &[char], barcode: &str) -> bool {
-    for (i, bc) in barcode.chars().enumerate() {
-        let pc = pattern[i % pattern.len()];
-        if bc != pc && bc != '?' {
-            return false;
-        }
+        s += candidate.len();
     }
 
     true
