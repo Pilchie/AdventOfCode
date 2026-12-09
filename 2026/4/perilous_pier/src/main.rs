@@ -5,6 +5,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let contents = fs::read_to_string(&args[1])?;
 
     part_one(&contents)?;
+    part_two(&contents)?;
     Ok(())
 }
 
@@ -19,10 +20,27 @@ fn part_one(barcodes: &str) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+fn part_two(barcode: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let mut merged = String::new();
+    for line in barcode.lines() {
+        merged.push_str(line);
+    }
+
+    println!(
+        "Part Two: The total number of instructions is {} for {} char barcode",
+        instructions_for(&merged)?,
+        merged.len(),
+    );
+    Ok(())
+}
+
 fn instructions_for(barcode: &str) -> Result<usize, Box<dyn std::error::Error>> {
-    for i in 1..=barcode.len() {
-        for pattern in generate_patterns(&barcode[..i]) {
-            if pattern_repeats(&pattern, barcode) {
+    let mut patterns = Vec::new();
+    for c in barcode.chars() {
+        patterns = generate_patterns(&patterns, c);
+        for pattern in &patterns {
+            //println!("Checking pattern: {:?}", pattern);
+            if pattern_repeats(pattern, barcode) {
                 return Ok(pattern.len());
             }
         }
@@ -31,37 +49,35 @@ fn instructions_for(barcode: &str) -> Result<usize, Box<dyn std::error::Error>> 
     Err(Box::new(Error::new(String::from("bad"))).into())
 }
 
-fn generate_patterns(pattern: &str) -> Vec<Vec<char>> {
+fn generate_patterns(patterns: &[Vec<char>], c: char) -> Vec<Vec<char>> {
     let mut res = Vec::new();
 
-    let fc = pattern.chars().nth(0).unwrap();
-    if fc == '?' {
-        for cc in "roygbv".chars() {
-            res.push(vec![cc]);
+    if patterns.is_empty() {
+        if c == '?' {
+            for cc in "roygbv".chars() {
+                res.push(vec![cc]);
+            }
+        } else {
+            res.push(vec![c]);
         }
-    } else {
-        res.push(vec![fc]);
+        return res;
     }
 
-    for pc in pattern.chars().skip(1) {
-        let mut new = Vec::new();
-
-        for pp in res {
-            if pc == '?' {
-                for cc in "roygbv".chars() {
-                    let mut n = pp.clone();
-                    n.push(cc);
-                    new.push(n);
-                }
-            } else {
-                let mut n = pp.clone();
-                n.push(pc);
-                new.push(n);
+    if c == '?' {
+        for cc in "roygbv".chars() {
+            for p in patterns {
+                let mut n = p.clone();
+                n.push(cc);
+                res.push(n);
             }
         }
-
-        res = new;
+    } else {
+        res = patterns.to_vec();
+        for i in 0..res.len() {
+            res[i].push(c);
+        }
     }
+
     res
 }
 
