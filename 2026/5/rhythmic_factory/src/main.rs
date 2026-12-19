@@ -1,13 +1,14 @@
-use std::{collections::HashSet, env, fs};
+use std::{collections::{HashSet, VecDeque}, env, fs};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = env::args().collect();
     let contents = fs::read_to_string(&args[1])?;
 
-    let mut operations = vec![Operation::NoOp];
-    operations.extend(Operation::parse_list(&contents)?);
-
-    part_one(&operations)?;
+    let operations = Operation::parse_list(&contents)?;
+    let mut ops_with_nop = vec![Operation::NoOp];
+    ops_with_nop.extend(operations.clone());
+    part_one(&ops_with_nop)?;
+    part_two(&operations)?;
     Ok(())
 }
 
@@ -23,11 +24,33 @@ fn part_one(operations: &[Operation]) -> Result<(), Box<dyn std::error::Error>> 
     }
 
     let sum: u32 = vals.into_iter().sum();
-    println!("The sum of the combinatons is {}", sum);
+    println!("Part 1: The sum of the combinatons is {}", sum);
     Ok(())
 }
 
-#[derive(Debug)]
+fn part_two(operations: &[Operation]) -> Result<(), Box<dyn std::error::Error>> {
+    let mut vals = HashSet::new();
+    let mut pending = VecDeque::new();
+
+    pending.push_back(0u32);
+
+    while !pending.is_empty() {
+        let cur = pending.pop_front().expect("Should be an item");
+        vals.insert(cur);
+        for o in operations {
+            let next = o.apply(cur)?;
+            if !vals.contains(&next) {
+                pending.push_back(next);
+            }
+        }
+    }
+
+    let sum: u32 = vals.into_iter().sum();
+    println!("Part 2: The sum of the combinatons is {}", sum);
+    Ok(())
+}
+
+#[derive(Clone, Debug)]
 enum Operation<'a> {
     Digit(u32),
     Mul(u32),
@@ -72,8 +95,8 @@ impl<'a> Operation<'a> {
                             _ => Err(Error::new(format!("Unexpected pattern: {}", s))),
                         }
                     }
-                },
-                _ => Err(Error::new(format!("Unexpected pattern: {}", s)))
+                }
+                _ => Err(Error::new(format!("Unexpected pattern: {}", s))),
             } {
                 res.push(op);
             }
@@ -82,7 +105,7 @@ impl<'a> Operation<'a> {
     }
 
     fn apply(&self, input: u32) -> Result<u32, Box<dyn std::error::Error>> {
-        match self {
+        let res = match self {
             Operation::Digit(v) => {
                 if input == 0 {
                     Ok(*v)
@@ -102,6 +125,14 @@ impl<'a> Operation<'a> {
             }
             Operation::Backspace => Ok(input / 10),
             Operation::NoOp => Ok(input),
+        };
+
+        if let Ok(v) = res
+            && v > 9999
+        {
+            Ok(input)
+        } else {
+            res
         }
     }
 }
